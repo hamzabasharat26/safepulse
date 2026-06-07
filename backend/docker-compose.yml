@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  # ── PostgreSQL Database ──────────────────────────────────────────────
+  db:
+    image: postgres:15-alpine
+    container_name: safepulse-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: safepulse
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Run the schema creation SQL file automatically on startup if mounting to entrypoint
+      - ../schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+  # ── FastAPI Backend API Gateway ──────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: safepulse-api
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgrespassword@db:5432/safepulse
+      - SUPABASE_URL=https://your-project.supabase.co
+      - SUPABASE_ANON_KEY=your-anon-key
+      - SUPABASE_SERVICE_KEY=your-service-role-key
+      - ENCRYPTION_KEY=yG3dM3G3868q7Q2s02v32S01d32g868q7Q2s02v32S0=
+      - APP_URL=http://localhost:8081
+      - RESEND_API_KEY=
+      - SYSTEM_EMAIL_SENDER=alerts@safepulse.app
+      - FIREBASE_CREDENTIALS_JSON=
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:
