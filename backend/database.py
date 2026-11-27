@@ -18,7 +18,10 @@ IS_MOCK_MODE = (
 # ── SQLALCHEMY ENGINE (used for mock mode + all existing routers) ──────────────
 db_url = settings.DATABASE_URL
 if IS_MOCK_MODE:
-    db_url = "sqlite+aiosqlite:///c:/Users/Hamza/Desktop/Safepulse/safepulse.db"
+    # Use relative path for SQLite - will be created in the current working directory
+    from pathlib import Path
+    db_path = Path(__file__).parent.parent / "safepulse.db"
+    db_url = f"sqlite+aiosqlite:///{db_path}"
     print("=" * 80)
     print("  [STATUS] RUNNING IN LOCAL MOCK MODE (USING SQLITE)")
     print(f"  Database path: {db_url}")

@@ -24,13 +24,15 @@ from backend.routers.notifications import router as notifications_router
 # ── DATABASE AUTO-SEED IN MOCK MODE ────────────────────────────────────
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    from backend.database import engine, Base, IS_MOCK_MODE
+    from backend.database import engine, Base, IS_MOCK_MODE, async_session
     if IS_MOCK_MODE:
         print("[MOCK MODE] Initializing database schema...")
         from backend.models.user import User
         from backend.models.contact import EmergencyContact
         from backend.models.alert import Alert
         from backend.models.auth import FCMToken
+        import hashlib
+        import uuid
 
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
@@ -42,6 +44,44 @@ async def lifespan(app: FastAPI):
                 )
             """))
         print("[MOCK MODE] SQLite database schema fully verified.")
+        
+        # Seed demo user if not exists
+        async with async_session() as session:
+            try:
+                demo_email = "demo@safepulse.app"
+                demo_password = "demo1234"
+                demo_auth_id = "demo-auth-id-12345"
+                
+                # Check if demo user exists in mock_auth
+                result = await session.execute(
+                    text("SELECT auth_id FROM mock_auth WHERE email = :email"),
+                    {"email": demo_email}
+                )
+                if result.first() is None:
+                    # Create mock auth entry
+                    password_hash = hashlib.sha256(demo_password.encode()).hexdigest()
+                    await session.execute(
+                        text("INSERT INTO mock_auth (auth_id, email, password_hash) VALUES (:auth_id, :email, :password_hash)"),
+                        {"auth_id": demo_auth_id, "email": demo_email, "password_hash": password_hash}
+                    )
+                    
+                    # Create user profile
+                    demo_user = User(
+                        id=str(uuid.uuid4()),
+                        auth_id=demo_auth_id,
+                        name="Demo User",
+                        blood_group="O+",
+                        medical_notes="No known allergies. Demo account for testing.",
+                        qr_unique_id="DEMO1234"
+                    )
+                    session.add(demo_user)
+                    await session.commit()
+                    print(f"[MOCK MODE] Demo user created: {demo_email} / {demo_password}")
+                else:
+                    print(f"[MOCK MODE] Demo user already exists: {demo_email}")
+            except Exception as e:
+                print(f"[MOCK MODE] Error seeding demo user: {e}")
+                await session.rollback()
     yield
 
 

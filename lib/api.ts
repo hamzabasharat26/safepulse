@@ -62,9 +62,14 @@ export const apiRequest = async (url: string, options: FetchOptions = {}) => {
       const errorMsg = json.detail?.error || json.error || 'An unexpected error occurred';
       const errorCode = json.detail?.code || json.code;
 
+      // Handle authentication errors and user profile not found
       if (response.status === 401 && (errorCode === 'INVALID_TOKEN' || errorCode === 'NOT_AUTHENTICATED')) {
         await logout();
         showToast('Session expired. Please sign in again.', 'danger');
+      } else if (response.status === 404 && errorCode === 'USER_NOT_FOUND') {
+        // User profile was deleted or database was reset
+        await logout();
+        showToast('Your session is invalid. Please sign in again.', 'danger');
       } else {
         showToast(errorMsg, 'danger');
       }

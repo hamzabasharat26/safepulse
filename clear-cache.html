@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafePulse - Clear Cache</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2563eb;
+            margin-top: 0;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            margin: 10px 0;
+        }
+        button:hover {
+            background: #1d4ed8;
+        }
+        .success {
+            background: #10b981;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            display: none;
+        }
+        .info {
+            background: #eff6ff;
+            border-left: 4px solid #2563eb;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        code {
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+        ul {
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 SafePulse Cache Manager</h1>
+        
+        <div class="info">
+            <strong>⚠️ When to use this:</strong>
+            <ul>
+                <li>You see "User profile not found" error</li>
+                <li>Login seems successful but dashboard won't load</li>
+                <li>Backend was restarted or database was reset</li>
+            </ul>
+        </div>
+
+        <button onclick="clearCache()">🗑️ Clear Authentication Cache</button>
+        <button onclick="viewCache()">👁️ View Current Cache</button>
+        <button onclick="redirectToApp()">🚀 Open SafePulse App</button>
+
+        <div id="success" class="success"></div>
+
+        <div class="info" style="margin-top: 30px;">
+            <strong>📋 What this does:</strong>
+            <p>Removes cached authentication tokens (<code>safepulse_token</code> and <code>safepulse_user</code>) from browser storage.</p>
+            
+            <strong>After clearing cache:</strong>
+            <ol>
+                <li>Make sure backend is running on port 8002</li>
+                <li>Click "Open SafePulse App" button above</li>
+                <li>You'll be redirected to login</li>
+                <li>Use: <code>demo@safepulse.app</code> / <code>demo1234</code></li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        function clearCache() {
+            try {
+                localStorage.removeItem('safepulse_token');
+                localStorage.removeItem('safepulse_user');
+                
+                const successDiv = document.getElementById('success');
+                successDiv.style.display = 'block';
+                successDiv.innerHTML = '✅ Cache cleared successfully! Click "Open SafePulse App" to login again.';
+                
+                console.log('SafePulse cache cleared');
+            } catch (error) {
+                alert('Error clearing cache: ' + error.message);
+            }
+        }
+
+        function viewCache() {
+            const token = localStorage.getItem('safepulse_token');
+            const user = localStorage.getItem('safepulse_user');
+            
+            let message = '📦 Current Cache Contents:\n\n';
+            
+            if (!token && !user) {
+                message += 'No cached data found. ✅';
+            } else {
+                if (token) {
+                    message += `Token: ${token.substring(0, 20)}...\n`;
+                }
+                if (user) {
+                    message += `User: ${user.substring(0, 50)}...\n`;
+                }
+                message += '\n💡 If you see data above, use "Clear Cache" button to remove it.';
+            }
+            
+            alert(message);
+            console.log('Token:', token);
+            console.log('User:', user);
+        }
+
+        function redirectToApp() {
+            window.location.href = 'http://localhost:8081';
+        }
+
+        // Auto-check on load
+        window.addEventListener('load', function() {
+            const token = localStorage.getItem('safepulse_token');
+            if (token) {
+                console.log('Cached token found. Use "Clear Cache" if you have authentication issues.');
+            } else {
+                console.log('No cached token found. You will need to login.');
+            }
+        });
+    </script>
+</body>
+</html>
